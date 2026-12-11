@@ -322,7 +322,8 @@ document.addEventListener("click", e => {
 
 function populateInstrumentSelectors(){const equities=instruments.filter(x=>x.kind!=="Index");const candle=$("#candleSymbol"),trade=$("#tradeSymbol");if(candle){const selected=equities.some(x=>x.symbol===candle.value)?candle.value:"RELIANCE";candle.innerHTML=equities.map(x=>'<option value="'+safe(x.symbol)+'">'+safe(x.symbol)+'</option>').join("");candle.value=selected}if(trade){const selected=equities.some(x=>x.symbol===trade.value)?trade.value:"RELIANCE";trade.innerHTML=equities.map(x=>'<option value="'+safe(x.symbol)+'">'+safe(x.name)+' · '+safe(x.symbol)+'</option>').join("");trade.value=selected}}
 function init(){populateInstrumentSelectors();renderChart();renderPortfolio();renderLessons();renderAnalytics();renderProductExtras();updateEstimate();calcRisk();runScenario();seedCandles(candleSymbol);startCandleFeed();$("#statLessons").innerHTML=state.completed.length+' <small>/ 6</small>'}
-init();
+// Wait for local/IndexedDB recovery before the first render can save state.
+Promise.resolve(window.DECNOTRADE_STORAGE_READY).then(()=>init(),()=>init());
 if("serviceWorker" in navigator && location.protocol==="https:"){
  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}),{once:true});
 }
