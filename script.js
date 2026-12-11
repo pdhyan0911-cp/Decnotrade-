@@ -224,7 +224,7 @@ function renderProductExtras(){
  if($("#profileOrderCount"))$("#profileOrderCount").textContent=state.orders.length;
  if($("#profilePoints"))$("#profilePoints").textContent=points;
 }
-function clearAll(){if(!confirm("Reset all Decnotrade data saved in this browser? This clears your practice balance, orders, notes, reminders and lesson progress."))return;state=blank();save();renderPortfolio();renderLessons();renderAnalytics();renderJournal();renderAlerts();toast("Local practice data reset.")}
+function clearAll(){if(!confirm("Reset all Decnotrade data saved in this browser? This clears your practice balance, orders, notes, reminders and lesson progress."))return;state=blank();state._explicitResetAt=Date.now();save();renderPortfolio();renderLessons();renderAnalytics();renderJournal();renderAlerts();toast("Local practice data reset.")}
 // Reliable dashboard navigation: handle every data-view control in the capture phase,
  // so nested icons/text and other button listeners cannot swallow navigation clicks.
  document.addEventListener("click", e => {
