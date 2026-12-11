@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_NAME = "decnotrade-static-v25";
+const CACHE_NAME = "decnotrade-static-v26";
 const APP_SHELL = [
   "./",
   "./index.html",
