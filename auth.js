@@ -1,10 +1,12 @@
 (() => {
   "use strict";
   const $ = (s) => document.querySelector(s);
+  let resolveAuthReady;
+  window.DECNOTRADE_AUTH_READY = new Promise(resolve => { resolveAuthReady = resolve; });
   const dialog = $("#authDialog");
   const welcome = $("#welcomeScreen");
   const appShell = $("#appShell");
-  if (!dialog || !welcome || !appShell) return;
+  if (!dialog || !welcome || !appShell) { resolveAuthReady(); return; }
   const guestKey = "decnotrade_guest_started_v1";
   const localKey = "decnotrade_v1";
   const hours48 = 48 * 60 * 60 * 1000;
@@ -18,7 +20,7 @@
   const config = window.DECNOTRADE_FIREBASE_CONFIG || {};
   const configured = !!(config.apiKey && config.authDomain && config.projectId && config.appId &&
     !Object.values(config).some(v => typeof v === "string" && v.startsWith("YOUR_")));
-  let auth = null, db = null, currentUser = null, createMode = false, syncing = false, syncTimer = null, authInitialized = false, recaptchaVerifier = null, phoneConfirmation = null, suppressSignedOutDialogOnce = false;
+  let auth = null, db = null, currentUser = null, createMode = false, syncing = false, authRestoring = false, syncTimer = null, authInitialized = false, recaptchaVerifier = null, phoneConfirmation = null, suppressSignedOutDialogOnce = false;
 
   function setStatus(message, error = false) {
     status.textContent = message;
@@ -139,7 +141,8 @@
     } finally { syncing = false; }
   }
   function queueSync(state) {
-    if (!currentUser || !db) return;
+    // Ignore render/save events produced while the initial account workspace is restoring.
+    if (!authInitialized || authRestoring || !currentUser || !db) return;
     clearTimeout(syncTimer);
     const account = currentUser;
     // Snapshot the workspace and account when this change happens, so a delayed
@@ -445,6 +448,8 @@
         providerButtons.forEach(sel => { const button = $(sel); button.disabled = false; button.removeAttribute("aria-busy"); });
       });
       auth.onAuthStateChanged(async user => {
+        authRestoring = true;
+        try {
         currentUser = user || null;
         const b = $("#accountBtn");
         if (user) {
@@ -470,13 +475,20 @@
           suppressSignedOutDialogOnce = false;
           updateGuestButton();
         }
-        authInitialized = true;
+        } catch (e) {
+          setStatus("Account restore could not finish. Your local workspace has not been intentionally reset; check your connection and try again.", true);
+        } finally {
+          authInitialized = true;
+          authRestoring = false;
+          resolveAuthReady();
+        }
       });
     } catch {
       setStatus("Firebase configuration could not be initialized. Check firebase-config.js.", true);
       welcome.hidden = false;
       dialog.hidden = true;
       appShell.hidden = true;
+      resolveAuthReady();
     }
   } else {
     $("#accountBtn").textContent = guestInfo().valid ? "Guest · " + remainingLabel(guestInfo().remaining) : "Sign in";
@@ -485,5 +497,6 @@
     dialog.hidden = true;
     appShell.hidden = !restoreGuestSession;
     setStatus("Secure account login is prepared, but it needs your Firebase project configuration before Google, Facebook and email sign-in can work.", true);
+    resolveAuthReady();
   }
 })();
