@@ -84,7 +84,12 @@
   function mergeWorkspace(local, remote, importingGuest) {
     if (!local || typeof local !== "object") return remote || {};
     if (!remote || typeof remote !== "object") return local;
-    const merged = importingGuest ? { ...remote, ...local } : { ...local, ...remote };
+    const localIsNewer = Number(local._localUpdatedAt || 0) > Number(remote._localUpdatedAt || 0);
+    const merged = importingGuest
+      ? { ...remote, ...local }
+      : localIsNewer
+        ? { ...remote, ...local }
+        : { ...local, ...remote };
     for (const key of ["orders", "journal", "alerts", "completed", "watchlist", "challengeCompleted"]) {
       merged[key] = mergeArrays(local[key], remote[key]);
     }
@@ -451,6 +456,10 @@
           }
           providerBusy = false;
           providerButtons.forEach(sel => { const button = $(sel); button.disabled = false; button.removeAttribute("aria-busy"); });
+          // Wait for local/IndexedDB recovery before comparing with cloud data.
+          if (window.DECNOTRADE_STORAGE_READY) {
+            try { await window.DECNOTRADE_STORAGE_READY; } catch {}
+          }
           const g = guestInfo();
           // Restore this account's cloud workspace before allowing new practice activity.
           await syncWorkspace(readLocalState(), g.valid);
