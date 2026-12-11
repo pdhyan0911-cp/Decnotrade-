@@ -86,12 +86,31 @@
   function mergeWorkspace(local, remote, importingGuest) {
     if (!local || typeof local !== "object") return remote || {};
     if (!remote || typeof remote !== "object") return local;
+    // A previous startup race may have persisted a fresh default workspace
+    // with a newer timestamp than the real cloud workspace. Do not let an
+    // untouched default overwrite meaningful account data just because its
+    // timestamp was generated later.
+    const hasActivity = value =>
+      (Number(value.cash) !== 100000) ||
+      Object.keys(value.positions || {}).length > 0 ||
+      (Array.isArray(value.orders) && value.orders.length > 0) ||
+      Number(value.realized || 0) !== 0 ||
+      ["journal", "alerts", "completed", "challengeCompleted"].some(key =>
+        Array.isArray(value[key]) && value[key].length > 0) ||
+      (Array.isArray(value.watchlist) &&
+        JSON.stringify(value.watchlist) !== JSON.stringify(["NIFTY", "RELIANCE", "TCS", "INFY"])) ||
+      (value.profile && (value.profile.name !== "Decnotrade learner" || value.profile.goal !== "foundations"));
+    const localHasActivity = hasActivity(local);
+    const remoteHasActivity = hasActivity(remote);
     const localIsNewer = Number(local._localUpdatedAt || 0) > Number(remote._localUpdatedAt || 0);
+    const preferRemote = !importingGuest && remoteHasActivity && !localHasActivity;
     const merged = importingGuest
       ? { ...remote, ...local }
-      : localIsNewer
-        ? { ...remote, ...local }
-        : { ...local, ...remote };
+      : preferRemote
+        ? { ...local, ...remote }
+        : localIsNewer
+          ? { ...remote, ...local }
+          : { ...local, ...remote };
     for (const key of ["orders", "journal", "alerts", "completed", "watchlist", "challengeCompleted"]) {
       merged[key] = mergeArrays(local[key], remote[key]);
     }
