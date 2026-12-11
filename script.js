@@ -99,8 +99,9 @@ window.DECNOTRADE_STORAGE_READY=(async()=>{
 })();
 window.DECNOTRADE_STORAGE_READY.then(recovered=>{
  if(!recovered)return;
+ // Restore in-memory state only. Rendering here would call save() before Firebase
+ // has had a chance to restore the signed-in account's Firestore workspace.
  state={...blank(),...recovered};
- renderPortfolio();renderLessons();renderAnalytics();renderJournal();renderAlerts();renderProductExtras();updateEstimate();
  window.dispatchEvent(new CustomEvent("decnotrade:local-restored",{detail:state}));
 });
 const save=()=>{
@@ -322,8 +323,12 @@ document.addEventListener("click", e => {
 
 function populateInstrumentSelectors(){const equities=instruments.filter(x=>x.kind!=="Index");const candle=$("#candleSymbol"),trade=$("#tradeSymbol");if(candle){const selected=equities.some(x=>x.symbol===candle.value)?candle.value:"RELIANCE";candle.innerHTML=equities.map(x=>'<option value="'+safe(x.symbol)+'">'+safe(x.symbol)+'</option>').join("");candle.value=selected}if(trade){const selected=equities.some(x=>x.symbol===trade.value)?trade.value:"RELIANCE";trade.innerHTML=equities.map(x=>'<option value="'+safe(x.symbol)+'">'+safe(x.name)+' · '+safe(x.symbol)+'</option>').join("");trade.value=selected}}
 function init(){populateInstrumentSelectors();renderChart();renderPortfolio();renderLessons();renderAnalytics();renderProductExtras();updateEstimate();calcRisk();runScenario();seedCandles(candleSymbol);startCandleFeed();$("#statLessons").innerHTML=state.completed.length+' <small>/ 6</small>'}
-// Wait for local/IndexedDB recovery before the first render can save state.
-Promise.resolve(window.DECNOTRADE_STORAGE_READY).then(()=>init(),()=>init());
+// Do not render (renderPortfolio saves) until both browser storage and the
+// initial Firebase account/cloud restore have completed.
+Promise.all([
+ Promise.resolve(window.DECNOTRADE_STORAGE_READY),
+ Promise.resolve(window.DECNOTRADE_AUTH_READY)
+]).then(()=>init(),()=>init());
 if("serviceWorker" in navigator && location.protocol==="https:"){
  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}),{once:true});
 }
