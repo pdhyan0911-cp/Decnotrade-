@@ -45,13 +45,79 @@ function load(){
   };
  }catch{return base}
 }
+const WORKSPACE_KEY="decnotrade_v1";
+const WORKSPACE_DB="decnotrade_workspace_v1";
+let workspaceDbPromise=null;
+function openWorkspaceDb(){
+ if(!("indexedDB" in window))return Promise.resolve(null);
+ if(workspaceDbPromise)return workspaceDbPromise;
+ workspaceDbPromise=new Promise(resolve=>{
+  let request;
+  try{request=indexedDB.open(WORKSPACE_DB,1)}catch(_){resolve(null);return}
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("snapshots"))db.createObjectStore("snapshots",{keyPath:"key"})};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>resolve(null);
+  request.onblocked=()=>resolve(null);
+ });
+ return workspaceDbPromise;
+}
+async function backupWorkspace(value){
+ const db=await openWorkspaceDb();if(!db)return;
+ await new Promise(resolve=>{
+  try{
+   const tx=db.transaction("snapshots","readwrite");
+   tx.objectStore("snapshots").put({key:WORKSPACE_KEY,value,updatedAt:Date.now()});
+   tx.oncomplete=tx.onerror=tx.onabort=()=>resolve();
+  }catch(_){resolve()}
+ });
+}
+async function readWorkspaceBackup(){
+ const db=await openWorkspaceDb();if(!db)return null;
+ return new Promise(resolve=>{
+  try{
+   const request=db.transaction("snapshots","readonly").objectStore("snapshots").get(WORKSPACE_KEY);
+   request.onsuccess=()=>resolve(request.result&&typeof request.result.value==="string"?request.result.value:null);
+   request.onerror=()=>resolve(null);
+  }catch(_){resolve(null)}
+ });
+}
+function hasUsableLocalWorkspace(){
+ try{const raw=JSON.parse(localStorage.getItem(WORKSPACE_KEY)||"null");return !!raw&&typeof raw==="object"&&!Array.isArray(raw)&&Number.isFinite(raw.cash)&&raw.cash>=0}catch(_){return false}
+}
 let state=load(),activeSymbol="NIFTY",activeRange="1D",toastTimer;
  let candleSymbol="RELIANCE",candleRange="1m",candleSeries=[],baseCandleSeries=[],candleTimer=null,candleTickCount=0;
-const save=()=>{try{localStorage.setItem("decnotrade_v1",JSON.stringify(state));window.dispatchEvent(new CustomEvent("decnotrade:state",{detail:state}))}catch{}};
+window.DECNOTRADE_STORAGE_READY=(async()=>{
+ if(hasUsableLocalWorkspace())return null;
+ const saved=await readWorkspaceBackup();
+ if(!saved)return null;
+ try{
+  const parsed=JSON.parse(saved);
+  if(!parsed||typeof parsed!=="object"||Array.isArray(parsed)||!Number.isFinite(parsed.cash)||parsed.cash<0)return null;
+  localStorage.setItem(WORKSPACE_KEY,saved);
+  return parsed;
+ }catch(_){return null}
+})();
+window.DECNOTRADE_STORAGE_READY.then(recovered=>{
+ if(!recovered)return;
+ state={...blank(),...recovered};
+ renderPortfolio();renderLessons();renderAnalytics();renderJournal();renderAlerts();renderProductExtras();updateEstimate();
+ window.dispatchEvent(new CustomEvent("decnotrade:local-restored",{detail:state}));
+});
+const save=()=>{
+ state._localUpdatedAt=Date.now();
+ const snapshot=JSON.stringify(state);
+ let stored=false;
+ try{localStorage.setItem(WORKSPACE_KEY,snapshot);stored=true}catch(_){}
+ backupWorkspace(snapshot).catch(()=>{});
+ window.dispatchEvent(new CustomEvent("decnotrade:state",{detail:state}));
+ if(!stored)toast("Browser storage is unavailable. Keep this tab open and check Chrome storage settings.");
+};
 window.addEventListener("decnotrade:cloud-loaded",e=>{
  const incoming=e.detail;
  if(!incoming||typeof incoming!=="object")return;
  state={...blank(),...incoming};
+ const snapshot=JSON.stringify(state);
+ backupWorkspace(snapshot).catch(()=>{});
  renderPortfolio();renderLessons();renderAnalytics();renderJournal();renderAlerts();renderProductExtras();updateEstimate();
 });
 const simulatedPrices=Object.fromEntries(instruments.map(x=>[x.symbol,x.price]));
