@@ -86,6 +86,9 @@
   function mergeWorkspace(local, remote, importingGuest) {
     if (!local || typeof local !== "object") return remote || {};
     if (!remote || typeof remote !== "object") return local;
+    // An intentional Reset All must propagate as a real reset, not be merged
+    // with stale cloud arrays from before the reset.
+    if (Number(local._explicitResetAt || 0) > Number(remote._localUpdatedAt || 0)) return { ...local };
     // A previous startup race may have persisted a fresh default workspace
     // with a newer timestamp than the real cloud workspace. Do not let an
     // untouched default overwrite meaningful account data just because its
