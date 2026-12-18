@@ -159,8 +159,10 @@
           window.dispatchEvent(new CustomEvent("decnotrade:cloud-loaded", { detail: remote }));
           localStorage.removeItem(guestKey);
           setStatus("Your saved practice account has been restored from the cloud.");
+          setCloudStatus("Synced", "saved");
         } else {
           setStatus("Account connected. Your practice workspace will be saved to this account.");
+          setCloudStatus("Connected", "saved");
         }
         return;
       }
@@ -172,7 +174,9 @@
       await ref.set({ workspace: merged, email: account.email || null, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
       localStorage.removeItem(guestKey);
       setStatus("Signed in. Your learning workspace is synced to your account.");
+      setCloudStatus("Synced", "saved");
     } catch (e) {
+      setCloudStatus("Sync issue", "error");
       setStatus("Signed in, but cloud sync failed. Check that Firestore is enabled and firestore.rules are published.", true);
     } finally { syncing = false; }
   }
@@ -198,10 +202,12 @@
         }, { merge: true });
         if (currentUser && currentUser.uid === account.uid) {
           setStatus("Practice activity saved to your cloud account.");
+          setCloudStatus("Saved", "saved");
         }
       } catch {
         if (currentUser && currentUser.uid === account.uid) {
           setStatus("Cloud save failed. Enable Cloud Firestore and publish firestore.rules in Firebase, then try again.", true);
+          setCloudStatus("Save failed", "error");
         }
       } finally { syncing = false; }
     }, 100);
@@ -490,6 +496,7 @@
         currentUser = user || null;
         const b = $("#accountBtn");
         if (user) {
+          setCloudStatus("Restoring…", "syncing");
           b.textContent = (user.displayName || user.email || "Account").split("@")[0].slice(0, 18);
           const emailPasswordAccount = user.providerData && user.providerData.some(p => p.providerId === "password");
           if (emailPasswordAccount && !user.emailVerified) {
@@ -507,12 +514,14 @@
           await syncWorkspace(readLocalState(), g.valid);
           closeDialog();
         } else {
+          setCloudStatus("Not connected", "idle");
           b.textContent = guestInfo().valid ? "Guest · " + remainingLabel(guestInfo().remaining) : "Sign in";
           if (authInitialized && !guestInfo().valid && !suppressSignedOutDialogOnce) showDialog();
           suppressSignedOutDialogOnce = false;
           updateGuestButton();
         }
         } catch (e) {
+          setCloudStatus("Restore failed", "error");
           setStatus("Account restore could not finish. Your local workspace has not been intentionally reset; check your connection and try again.", true);
         } finally {
           authInitialized = true;
