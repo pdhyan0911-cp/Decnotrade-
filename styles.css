@@ -390,3 +390,9 @@ button:active:not(:disabled),[role="button"]:active:not([aria-disabled="true"]){
 
 
 .chart-head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.chart-studio-launch{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:10px;border:1px solid #b7d8c1;background:#e8f4e9;color:#176d4b;text-decoration:none;font-size:13px;font-weight:750;white-space:nowrap}.chart-studio-launch:hover{background:#dcefe0}@media(max-width:560px){.chart-head-actions{gap:6px}.chart-studio-launch{padding:7px 9px}.chart-studio-launch span{display:none}}
+
+.cloud-sync-status{display:none;align-items:center;gap:6px;padding:6px 9px;border:1px solid #dfe7db;border-radius:20px;background:#f0f4ed;color:#58745d;font-size:9px;font-weight:750;white-space:nowrap}
+.cloud-sync-status[data-state="saved"]{display:inline-flex}
+.cloud-sync-status[data-state="syncing"]{display:inline-flex;background:#f4f2e8;border-color:#e8e2c9;color:#88713e}
+.cloud-sync-status[data-state="error"]{display:inline-flex;background:#f9eeeb;border-color:#efd9d4;color:#a65048}
+@media(max-width:600px){.cloud-sync-status{font-size:8px;padding:5px 7px}.top-actions{gap:6px}}
