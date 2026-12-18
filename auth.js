@@ -22,9 +22,18 @@
     !Object.values(config).some(v => typeof v === "string" && v.startsWith("YOUR_")));
   let auth = null, db = null, currentUser = null, createMode = false, syncing = false, authRestoring = false, syncTimer = null, authInitialized = false, recaptchaVerifier = null, phoneConfirmation = null, suppressSignedOutDialogOnce = false;
 
+  const cloudStatus = $("#cloudSyncStatus");
+  function setCloudStatus(message, state = "idle") {
+    if (!cloudStatus) return;
+    cloudStatus.textContent = message;
+    cloudStatus.dataset.state = state;
+    cloudStatus.title = message;
+  }
   function setStatus(message, error = false) {
-    status.textContent = message;
-    status.dataset.error = error ? "true" : "false";
+    if (status) {
+      status.textContent = message;
+      status.dataset.error = error ? "true" : "false";
+    }
   }
   function guestInfo() {
     const raw = Number(localStorage.getItem(guestKey));
@@ -130,8 +139,12 @@
     // Do not let the login restore race a queued write. Wait for the active
     // cloud operation, then use the currently authenticated account.
     while (syncing) await new Promise(resolve => setTimeout(resolve, 50));
-    if (!currentUser || !db) return;
+    if (!currentUser || !db) {
+      setCloudStatus("Not connected", "idle");
+      return;
+    }
     const account = currentUser;
+    setCloudStatus("Restoring…", "syncing");
     syncing = true;
     try {
       const ref = db.collection("users").doc(account.uid);
@@ -171,6 +184,7 @@
     // Snapshot the workspace and account when this change happens, so a delayed
     // save cannot accidentally write to a different account after sign-out.
     const snapshot = JSON.parse(JSON.stringify(state));
+    setCloudStatus("Saving…", "syncing");
     syncTimer = setTimeout(async () => {
       // Wait for a restore or another write rather than dropping this save.
       while (syncing) await new Promise(resolve => setTimeout(resolve, 50));
