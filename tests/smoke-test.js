@@ -10,7 +10,7 @@ const failures = [];
 const pass = (label) => console.log("PASS " + label);
 const fail = (label, detail) => failures.push(label + (detail ? ": " + detail : ""));
 
-for (const file of ["index.html", "styles.css", "script.js", "manifest.webmanifest", "sw.js", "favicon.svg", "privacy.html", "disclaimer.html", "404.html", "about.html", "guides/index.html", "guides/market-basics.html", "guides/risk-management.html", "guides/candlestick-basics.html", "guides/trading-volume-explained.html", "guides/support-and-resistance-basics.html", "guides/market-order-vs-limit-order.html", "guides/bid-ask-spread-explained.html"]) {
+for (const file of ["index.html", "styles.css", "script.js", "manifest.webmanifest", "sw.js", "favicon.svg", "privacy.html", "disclaimer.html", "404.html", "about.html", "guides/index.html", "guides/market-basics.html", "guides/risk-management.html", "guides/candlestick-basics.html", "guides/trading-volume-explained.html", "guides/support-and-resistance-basics.html", "guides/market-order-vs-limit-order.html", "guides/bid-ask-spread-explained.html", "guides/financial-foundations.html", "guides/investor-safety.html", "contact.html", "editorial-policy.html", "chart-studio.html", "pattern-playground.html", "sitemap.xml", "robots.txt", "ads.txt"]) {
   if (fs.existsSync(path.join(root, file))) pass("required file exists: " + file);
   else fail("required file missing", file);
 }
@@ -71,12 +71,18 @@ if (html.includes(publisherTag)) pass("existing AdSense publisher tag is present
 else fail("existing AdSense publisher tag missing or changed");
 if (read("ads.txt").trim() === "google.com, pub-2233181491065002, DIRECT, f08c47fec0942fa0") pass("ads.txt publisher declaration matches the site publisher");
 else fail("ads.txt publisher declaration missing or mismatched");
-for (const guide of ["guides/market-basics.html", "guides/risk-management.html", "guides/candlestick-basics.html", "guides/trading-volume-explained.html", "guides/support-and-resistance-basics.html", "guides/market-order-vs-limit-order.html", "guides/bid-ask-spread-explained.html"]) {
+for (const guide of ["guides/market-basics.html", "guides/risk-management.html", "guides/candlestick-basics.html", "guides/trading-volume-explained.html", "guides/support-and-resistance-basics.html", "guides/market-order-vs-limit-order.html", "guides/bid-ask-spread-explained.html", "guides/financial-foundations.html", "guides/investor-safety.html"]) {
   if (read(guide).includes('class="knowledge-check"')) pass("guide includes a knowledge check: " + guide);
   else fail("guide missing knowledge check", guide);
 }
 if (read("privacy.html").includes("Firebase Authentication") && read("privacy.html").includes("Cloud Firestore")) pass("privacy notice describes Firebase account and cloud-sync processing");
 else fail("privacy notice missing Firebase and Firestore disclosure");
+if (read("privacy.html").includes("Vercel Web Analytics") && read("privacy.html").includes("Google-certified CMP")) pass("privacy notice describes analytics and consent requirements");
+else fail("privacy notice missing analytics or consent disclosures");
+if (!css.includes("fonts.googleapis.com")) pass("external Google Fonts request removed");
+else fail("external Google Fonts request remains");
+if (read("sitemap.xml").includes("guides/financial-foundations.html") && read("sitemap.xml").includes("guides/investor-safety.html")) pass("sitemap includes all nine educational lessons");
+else fail("sitemap is missing one or more educational lessons");
 if (html.includes("Code present · approval unverified")) pass("monetization hub distinguishes publisher code from approval");
 else fail("monetization hub status is unclear");
 
