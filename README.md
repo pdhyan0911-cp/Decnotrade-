@@ -22,7 +22,7 @@ Decnotrade is a standalone, responsive market-learning website with its own bran
 - **Daily challenges:** short educational activities and local learning points.
 - **Rewards & progress:** locally derived badges and milestones; no cash value.
 - **Invite & share:** copy/share actions and a sample share label; no signup tracking or referral payouts.
-- **My profile:** local display name and learning goal, stored only in this browser.
+- **My profile:** display name and learning goal are part of the local workspace; signed-in workspace sync is implemented through Firebase when the project and security rules are configured.
 - **Owner console:** readiness checklist for secure authentication and owner-only analytics. No private visitor data is displayed because server-side security is not configured.
 - **Monetization hub:** AdSense preparation notes and Razorpay marked as a later phase.
 - **Preferences:** local reset and product limitations.
@@ -39,7 +39,7 @@ Import **this repository** (`pdhyan0911-cp/Decnotrade-`) as its own Vercel proje
 ## Important limitations and launch sequence
 
 1. Confirm the separate Decnotrade design and test its interactions on mobile and desktop.
-2. If real account registration is required, add a secure authentication provider and backend. A client-side profile is not secure login.
+2. Verify the existing Firebase Authentication providers, authorized domains and Firestore security rules before relying on account registration or cloud sync. The presence of client code alone does not prove the live services are configured correctly.
 3. Add a database and server-side role checks before enabling private owner analytics or user management. Never rely on hiding an admin screen in frontend code.
 4. Add analytics only after deciding what data is needed and updating the privacy notice.
 5. Apply for Google AdSense only after the site is ready and meets the provider's policies; approval is not guaranteed.
@@ -50,20 +50,20 @@ Import **this repository** (`pdhyan0911-cp/Decnotrade-`) as its own Vercel proje
 
 - Market prices and charts are fixed illustrative values, not live market data.
 - The portfolio is virtual only; no broker/exchange integration or real-money orders are available.
-- Practice data, profile, learning progress, rewards and notes are stored in this browser's local storage. They do not sync between devices or accounts.
+- Guest practice data is stored in browser local storage. The code also supports Firebase Authentication and per-user Firestore workspace sync for signed-in accounts when the Firebase project and deployed rules are configured correctly.
 - Analytics are limited to simulated activity stored in this browser.
 - Reminders are manually checked and do not run in the background or send notifications.
 - Dec AI uses built-in educational responses, not a live AI model.
 - Challenge points and badges are learning progress indicators only; they have no cash value.
 - The referral share label does not track signups or issue rewards.
-- There is no secure login, backend database, protected owner analytics, payment processing, AdSense tag, or global leaderboard in this static build.
+- Firebase Authentication and Firestore integration code is present, but live provider availability, deployed Firestore rules and production cloud-sync behaviour must be verified. Owner-only analytics, payment processing and a global leaderboard are not implemented. The AdSense publisher script and an ads.txt declaration are present in the repository; neither proves site approval or ad delivery.
 - The website is educational and is not financial advice. Review all policy pages before public launch or monetization.
 
 ## Public launch and advertising readiness
 
 - The site includes an About page, a learning-guides hub with original educational articles, a privacy notice, and an educational disclaimer.
 - These additions improve clarity and give visitors substantive content, but they do not guarantee AdSense approval. Review the live site for quality, navigation, accuracy, and compliance before applying.
-- The supplied Google AdSense publisher script for `ca-pub-2233181491065002` is included in the head of the main site and educational/policy pages. This only installs the publisher script; it does not prove site approval, guarantee that ads will show, or confirm consent-message configuration. Keep any ad placements clearly distinct from navigation and practice controls.
+- The Google AdSense publisher script is included on the homepage and selected public content/policy pages. The repository also contains an ads.txt declaration. No manual ad-unit markup was found in the repository review. These facts do not prove site approval, Auto ads configuration, or ad delivery. Keep any future ad placements clearly distinct from navigation and practice controls.
 - Review the privacy notice and configure Google's required privacy/consent messaging for the regions you serve before enabling ads. Check Google AdSense for any further site-verification or `ads.txt` instructions.
 - This is a static site; do not claim that it has secure accounts, private owner analytics, cloud sync, live market data, or real AI.
 
